@@ -3,7 +3,7 @@
 //
 // Spec references: §3.2 derived signals, §3.3 priority, §4.2 expression map.
 
-import type { Gesture, Question, StreamEvent, ToolCall } from "../replay/events";
+import type { App, Gesture, Question, StreamEvent, ToolCall } from "../replay/events";
 
 export type Activity = "think" | "read" | "search" | "edit" | "run" | "test" | "web" | "subagent" | "other";
 export type Mode = "idle" | "working" | "done" | "error" | "blocked"; // priority: blocked > error > done > working > idle
@@ -62,6 +62,8 @@ export type AgentState = {
   subagents: string[];
   /** Latest raw activity, before smoothing. */
   activity: { kind: Activity; tool: ToolCall | null; at: number } | null;
+  /** Where the last turn that moved the face came from: the icon top right. */
+  app: App;
   oneShots: OneShot[];
   // Touch on the face (spec §6). These are the robot's own states, not Claude's.
   /** When you last booped Toki (a tap on the face). */
@@ -100,6 +102,7 @@ export function initialState(): AgentState {
     turnSince: null,
     subagents: [],
     activity: null,
+    app: "desktop",
     oneShots: [],
     boopAt: null,
     quietUntil: null,
@@ -146,6 +149,7 @@ export function applyEvent(prev: AgentState, e: StreamEvent, cfg: Config = defau
         s.subagents = []; // a finished turn has no foreground subagents left
         // Nothing else running: the activity ends too, else "think" comes back after the done one-shot.
         if (e.running === 0) s.activity = null;
+        s.app = "desktop";
       }
       s.msg = e.msg;
       if (e.prompt && e.waiting > 0) {
@@ -169,6 +173,7 @@ export function applyEvent(prev: AgentState, e: StreamEvent, cfg: Config = defau
       if (e.role === "user" && !e.blocks.includes("tool_result")) {
         s.activity = { kind: "think", tool: null, at: e.t }; // a new prompt: Claude starts thinking
         s.turnSince ??= e.t;
+        s.app = e.app ?? "desktop";
       }
       if (e.role === "assistant") {
         const spawned = e.tools.filter((t) => classifyTool(t) === "subagent");
@@ -177,6 +182,7 @@ export function applyEvent(prev: AgentState, e: StreamEvent, cfg: Config = defau
           s.subagents = [...s.subagents, ...spawned.map((t, i) => t.id ?? `agent-${e.t}-${i}`)];
         }
         const last = e.tools[e.tools.length - 1];
+        if (last || e.blocks.includes("thinking")) s.app = e.app ?? "desktop";
         if (last) {
           const kind = classifyTool(last);
           s.activity = { kind, tool: last, at: e.t };
@@ -219,6 +225,7 @@ export function applyEvent(prev: AgentState, e: StreamEvent, cfg: Config = defau
       if (!e.error) s.doneToday++;
       s.turnSince = null;
       s.subagents = []; // a finished turn has no foreground subagents left
+      s.app = e.app ?? "desktop";
       // A session Buddy doesn't carry finished and nothing else is at work: the activity ends too.
       if (e.others === 0 && s.sessions.running === 0) s.activity = null;
       break;

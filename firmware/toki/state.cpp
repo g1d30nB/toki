@@ -80,6 +80,7 @@ void AgentState::snapshot(uint32_t t, int, int running, int waiting, const char*
     subagentCount_ = 0;  // a finished turn has no foreground subagents left
     // Nothing else running: the activity ends too, else "think" comes back after the done one-shot.
     if (running == 0) haveActivity_ = false;
+    app_ = App::Desktop;
   }
   copy(msg_, sizeof msg_, msg);
   if (promptId && *promptId && waiting > 0 && strcmp(answeredId_, promptId) != 0) {
@@ -97,8 +98,9 @@ void AgentState::snapshot(uint32_t t, int, int running, int waiting, const char*
   }
 }
 
-void AgentState::stopped(uint32_t t, bool error, int others) {
+void AgentState::stopped(uint32_t t, bool error, int others, App app) {
   pushOneShot(error ? OneShotKind::Error : OneShotKind::Done, t);
+  app_ = app;
   if (!error) doneToday_++;
   turnActive_ = false;
   subagentCount_ = 0;  // a finished turn has no foreground subagents left
@@ -107,7 +109,7 @@ void AgentState::stopped(uint32_t t, bool error, int others) {
 }
 
 void AgentState::turn(uint32_t t, bool user, const ToolCall* tools, int toolCount, bool hasThinking, bool hasToolResult,
-                      bool toolError, const uint32_t* results, int resultCount) {
+                      bool toolError, const uint32_t* results, int resultCount, App app) {
   if (toolError) pushOneShot(OneShotKind::Error, t);
   if (resultCount && subagentCount_) {
     int kept = 0;
@@ -120,6 +122,7 @@ void AgentState::turn(uint32_t t, bool user, const ToolCall* tools, int toolCoun
   }
   if (user && !hasToolResult) {
     activity_ = Activity::Think;  // a new prompt: Claude starts thinking
+    app_ = app;
     object_[0] = 0;
     activityAt_ = t;
     haveActivity_ = true;
@@ -136,6 +139,7 @@ void AgentState::turn(uint32_t t, bool user, const ToolCall* tools, int toolCoun
       if (subagentCount_ < kMaxSubagents) subagents_[subagentCount_++] = tools[i].idHash ? tools[i].idHash : t + i;
     }
     if (spawned) pushOneShot(OneShotKind::Subagents, t);
+    if (toolCount || hasThinking) app_ = app;
     if (toolCount) {
       activity_ = tools[toolCount - 1].kind;
       copy(object_, sizeof object_, tools[toolCount - 1].object);

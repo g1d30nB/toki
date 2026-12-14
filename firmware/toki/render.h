@@ -2,6 +2,7 @@
 // Port of simulator/src/face/render.ts (and manpu.ts, minis.ts).
 #pragma once
 
+#include "app.h"
 #include "face.h"
 
 namespace toki {
@@ -100,6 +101,8 @@ struct FaceInput {
   uint32_t setupCode = 0;                 // the pairing code
   uint8_t labelMode = 2;          // the label under the face: 0 off, 1 words, 2 detail (settings)
   const char* labelObject = "";   // what the latest tool works on, when it belongs to this face
+  App app = App::Desktop;         // where Claude is working: the icon top right
+  bool appIcon = true;            // ...shown at all (settings)
 };
 
 class FaceRenderer {

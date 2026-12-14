@@ -151,6 +151,9 @@ struct Tokens {
   float linkY;
   float linkH;
   float linkAfterMs;
+  float appX;
+  float appY;
+  float appH;
   float shutterSlat;
   float shutterDropMs;
   float shutterRiseMs;
@@ -285,6 +288,9 @@ constexpr Tokens kTokens = {
   26.0f, // linkY
   22.0f, // linkH
   5000.0f, // linkAfterMs
+  294.0f, // appX
+  24.0f, // appY
+  20.0f, // appH
   12.0f, // shutterSlat
   800.0f, // shutterDropMs
   600.0f, // shutterRiseMs

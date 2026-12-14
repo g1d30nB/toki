@@ -10,9 +10,10 @@ import { dirname, join } from "node:path";
 
 /**
  * `label`: under Toki's face, 0 off, 1 words (READING), 2 detail (READING · render.ts).
- * No default: it appears once Toki reports it, so the app can tell older firmware.
+ * `appIcon`: 1 shows where Claude is working (desktop, terminal, editor) top right, 0 hides it.
+ * No default for either: they appear once Toki reports them, so the app can tell older firmware.
  */
-export type Settings = { brightness: number; rollover: number; label?: number };
+export type Settings = { brightness: number; rollover: number; label?: number; appIcon?: number };
 export const DEFAULTS: Settings = { brightness: 140, rollover: 2 };
 
 /** A change from the app: only known fields, only whole numbers in range. Null if there's nothing valid. */
@@ -24,9 +25,11 @@ export function validPatch(body: unknown): Partial<Settings> | null {
   const brightness = int(b.brightness, 20, 255);
   const rollover = int(b.rollover, 0, 6);
   const label = int(b.label, 0, 2);
+  const appIcon = int(b.appIcon, 0, 1);
   if (brightness !== undefined) out.brightness = brightness;
   if (rollover !== undefined) out.rollover = rollover;
   if (label !== undefined) out.label = label;
+  if (appIcon !== undefined) out.appIcon = appIcon;
   return Object.keys(out).length ? out : null;
 }
 

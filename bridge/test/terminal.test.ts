@@ -2,7 +2,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { HookNormaliser } from "../../simulator/src/state/hooks.ts";
-import { TerminalTurns, passedOn } from "../src/terminal.ts";
+import { TerminalTurns, appOf, passedOn } from "../src/terminal.ts";
 
 function feed(t: TerminalTurns, n: HookNormaliser, p: Record<string, unknown>) {
   const e = n.normalise(p, 0);
@@ -19,11 +19,18 @@ test("every session is passed on but the desktop app's, which Buddy carries", ()
   assert.equal(passedOn(undefined), false);
 });
 
+test("where a passed-on session runs, for the icon top right", () => {
+  assert.equal(appOf("cli"), "terminal");
+  assert.equal(appOf("claude-vscode"), "editor");
+  assert.equal(appOf("claude-jetbrains"), "editor");
+  assert.equal(appOf("sdk-ts"), "terminal");
+});
+
 test("a turn reaches the robot shaped like Buddy's, without prompt text or tool output", () => {
   const t = new TerminalTurns();
   const n = new HookNormaliser();
   assert.deepEqual(feed(t, n, { hook_event_name: "UserPromptSubmit", session_id: "a", prompt: "secret plans" }), [
-    { work: { role: "user", content: [{ type: "text" }] } },
+    { work: { role: "user", content: [{ type: "text" }], app: "terminal" } },
   ]);
   const pre = feed(t, n, {
     hook_event_name: "PreToolUse",
@@ -33,7 +40,7 @@ test("a turn reaches the robot shaped like Buddy's, without prompt text or tool 
     tool_input: { command: "npm test", description: "Run the tests" },
   });
   assert.deepEqual(pre, [
-    { work: { role: "assistant", content: [{ type: "tool_use", id: "tu1", name: "Bash", input: { command: "npm test" } }] } },
+    { work: { role: "assistant", content: [{ type: "tool_use", id: "tu1", name: "Bash", input: { command: "npm test" } }], app: "terminal" } },
   ]);
   const post = feed(t, n, {
     hook_event_name: "PostToolUseFailure",
@@ -42,7 +49,7 @@ test("a turn reaches the robot shaped like Buddy's, without prompt text or tool 
     tool_use_id: "tu1",
     tool_response: "lots of output",
   });
-  assert.deepEqual(post, [{ work: { role: "user", content: [{ type: "tool_result", tool_use_id: "tu1", is_error: true }] } }]);
+  assert.deepEqual(post, [{ work: { role: "user", content: [{ type: "tool_result", tool_use_id: "tu1", is_error: true }], app: "terminal" } }]);
 });
 
 test("a stop says whether another passed-on session is still at work", () => {
@@ -50,8 +57,8 @@ test("a stop says whether another passed-on session is still at work", () => {
   const n = new HookNormaliser();
   feed(t, n, { hook_event_name: "UserPromptSubmit", session_id: "a" });
   feed(t, n, { hook_event_name: "UserPromptSubmit", session_id: "b" });
-  assert.deepEqual(feed(t, n, { hook_event_name: "Stop", session_id: "a" }), [{ stop: { error: false, others: 1 } }]);
-  assert.deepEqual(feed(t, n, { hook_event_name: "StopFailure", session_id: "b" }), [{ stop: { error: true, others: 0 } }]);
+  assert.deepEqual(feed(t, n, { hook_event_name: "Stop", session_id: "a" }), [{ stop: { error: false, others: 1, app: "terminal" } }]);
+  assert.deepEqual(feed(t, n, { hook_event_name: "StopFailure", session_id: "b" }), [{ stop: { error: true, others: 0, app: "terminal" } }]);
 });
 
 test("a long input is cut, and unknown fields never leave the Mac", () => {

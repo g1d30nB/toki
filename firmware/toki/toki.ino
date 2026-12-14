@@ -167,7 +167,7 @@ static void toolObject(const char* name, JsonObjectConst input, char* out, size_
 }
 
 /** A turn: from Buddy, or a hook in the same shape (a terminal, VS Code: bridge/src/terminal.ts). */
-static void handleTurn(JsonVariantConst doc, uint32_t now) {
+static void handleTurn(JsonVariantConst doc, uint32_t now, App app) {
   const bool user = !strcmp(doc["role"] | "", "user");
   ToolCall tools[8];
   uint32_t results[8];
@@ -188,7 +188,7 @@ static void handleTurn(JsonVariantConst doc, uint32_t now) {
       thinking = true;
     }
   }
-  state.turn(now, user, tools, toolCount, thinking, toolResult, toolError, results, resultCount);
+  state.turn(now, user, tools, toolCount, thinking, toolResult, toolError, results, resultCount, app);
 }
 
 static void handleLine(const String& line, uint32_t now) {
@@ -207,7 +207,7 @@ static void handleLine(const String& line, uint32_t now) {
   if (doc["cmd"].is<const char*>()) {
     handleCommand(doc);
   } else if (doc["evt"].is<const char*>()) {
-    if (doc["evt"] == "turn") handleTurn(doc, now);
+    if (doc["evt"] == "turn") handleTurn(doc, now, App::Desktop);  // Buddy: the desktop app
   } else if (doc["total"].is<int>()) {
     state.snapshot(now, doc["total"] | 0, doc["running"] | 0, doc["waiting"] | 0, doc["msg"] | "", doc["tokens_today"] | 0L,
                    doc["prompt"]["id"] | "", doc["prompt"]["tool"] | "", doc["prompt"]["hint"] | "");
@@ -369,8 +369,9 @@ static void handleBridge(const String& line) {
   }
   if (d["cleared"].is<const char*>()) state.hookPromptClosed(millis(), d["cleared"]);
   // Work Buddy doesn't carry (a terminal, VS Code: bridge/src/terminal.ts); Buddy has only the desktop app's.
-  if (d["work"].is<JsonObject>()) handleTurn(d["work"], millis());
-  if (d["stop"].is<JsonObject>()) state.stopped(millis(), d["stop"]["error"] | false, d["stop"]["others"] | 0);
+  if (d["work"].is<JsonObject>()) handleTurn(d["work"], millis(), appFrom(d["work"]["app"] | "terminal"));
+  if (d["stop"].is<JsonObject>())
+    state.stopped(millis(), d["stop"]["error"] | false, d["stop"]["others"] | 0, appFrom(d["stop"]["app"] | "terminal"));
   // Session dots (step 7c): {"leds": [[r,g,b] x 6]}, already dimmed by the bridge.
   if (d["leds"].is<JsonArray>()) {
     uint8_t rgb[6][3] = {};
@@ -620,6 +621,8 @@ void loop() {
     in.questionHeader = state.questionHeader();
     in.labelMode = settings::get().label;
     in.labelObject = state.labelObject(in.expression);
+    in.app = state.app();
+    in.appIcon = settings::get().appIcon;
     applyTour(in, now);
     bottom = renderer.draw(canvas, in, now, kTokens);
   }

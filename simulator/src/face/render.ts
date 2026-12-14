@@ -6,7 +6,7 @@ import { drawMouth } from "./drawMouth";
 import { ManpuLayer } from "./manpu";
 import { expressionFor, lookupWith, shutterFor, type ExpressionId, type ExpressionOverrides } from "./expressions";
 import { Shutter } from "./shutter";
-import type { Question } from "../replay/events";
+import type { App, Question } from "../replay/events";
 import { Gfx } from "./gfx";
 import { mix, palette } from "./palette";
 import type { FaceTokens } from "./tokens";
@@ -48,6 +48,10 @@ export type Lab = {
   label?: LabelMode;
   /** Preview a label's object (a file, a command) without a live tool call. */
   labelObject?: string;
+  /** The icon for where Claude is working, top right (Toki's appIcon setting). Default on. */
+  appIcon?: boolean;
+  /** Preview where Claude is working, instead of the state's. */
+  app?: App;
 };
 
 // Faces where the lower edge belongs to text and buttons, or where Toki is
@@ -56,6 +60,10 @@ const NO_MINIS: ExpressionId[] = ["blocked", "asked", "closeAsk", "quiet", "clos
 
 
 const WORKING: ExpressionId[] = ["think", "read", "search", "edit", "run", "test", "web", "subagent", "working"];
+
+// Faces about Claude's work, where the icon for where it runs means something.
+// Resting faces (idle, quiet, sleepy, night) never show it: zzz has that corner.
+export const APP_FACES: ExpressionId[] = [...WORKING, "done", "error", "blocked", "asked", "approved", "denied"];
 
 // One renderer per screen: it owns the animator, so motion carries across frames.
 export class FaceRenderer {
@@ -177,6 +185,7 @@ export class FaceRenderer {
 
     if (!setup && !lab.hideChrome && shut <= 0) this.drawLabel(g, id, s, lab, wallMs);
     if (lab.disconnected && !setup) drawLinkLost(g, tk);
+    if (!setup && !lab.hideChrome && shut <= 0 && lab.appIcon !== false && APP_FACES.includes(id)) drawAppIcon(g, tk, lab.app ?? s.app);
     if (setup) {
       drawSetupChrome(g, setup);
       return;
@@ -286,6 +295,39 @@ function drawAlwaysChrome(g: Gfx, tk: FaceTokens, always: string) {
  */
 function drawQuestionChrome(g: Gfx, tk: FaceTokens, _q: Question | undefined) {
   g.drawString("Question for you in Claude", 160, tk.labelY, palette.line, 22, "top_center", false);
+}
+
+/**
+ * Where Claude is working (14 Dec), top right, small and dimmed like the link
+ * symbol: a monitor for the Claude desktop app, a filled terminal with ">_", and
+ * "</>" for an editor (VS Code, other IDEs). Shapes only, no product logos.
+ */
+export function drawAppIcon(g: Gfx, tk: FaceTokens, app: App) {
+  const x = tk.appX;
+  const y = tk.appY;
+  const s = tk.appH / 20;
+  const ink = mix(palette.line, palette.face, 0.25);
+  const r = Math.max(1, 1.3 * s);
+  if (app === "desktop") {
+    // A monitor: the screen as a thick outline, then its neck and foot.
+    g.fillRoundRect(x - 12 * s, y - 10 * s, 24 * s, 15 * s, 3 * s, ink);
+    g.fillRoundRect(x - 9.5 * s, y - 7.5 * s, 19 * s, 10 * s, 1.5 * s, palette.face);
+    g.drawWideLine(x, y + 5 * s, x, y + 8 * s, r, ink);
+    g.drawWideLine(x - 5 * s, y + 9 * s, x + 5 * s, y + 9 * s, r, ink);
+  } else if (app === "terminal") {
+    // A filled terminal, a prompt in it.
+    g.fillRoundRect(x - 12 * s, y - 10 * s, 24 * s, 20 * s, 4 * s, ink);
+    g.drawWideLine(x - 7 * s, y - 4.5 * s, x - 2.5 * s, y, r, palette.face);
+    g.drawWideLine(x - 2.5 * s, y, x - 7 * s, y + 4.5 * s, r, palette.face);
+    g.drawWideLine(x + 0.5 * s, y + 5 * s, x + 7 * s, y + 5 * s, r, palette.face);
+  } else {
+    // </>: two chevrons and a slash.
+    g.drawWideLine(x - 6 * s, y - 6 * s, x - 12 * s, y, r, ink);
+    g.drawWideLine(x - 12 * s, y, x - 6 * s, y + 6 * s, r, ink);
+    g.drawWideLine(x + 6 * s, y - 6 * s, x + 12 * s, y, r, ink);
+    g.drawWideLine(x + 12 * s, y, x + 6 * s, y + 6 * s, r, ink);
+    g.drawWideLine(x + 2.5 * s, y - 8 * s, x - 2.5 * s, y + 8 * s, r, ink);
+  }
 }
 
 /**
