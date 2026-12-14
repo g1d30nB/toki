@@ -6,7 +6,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/UserPromptSubmit",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -17,7 +23,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/PreToolUse",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -28,7 +40,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/PostToolUse",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -39,7 +57,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/PostToolUseFailure",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -50,7 +74,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/PermissionRequest",
-            "timeout": 120
+            "timeout": 120,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -61,7 +91,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/PermissionDenied",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -72,7 +108,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/Notification",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -83,7 +125,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/Stop",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -94,7 +142,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/StopFailure",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -105,7 +159,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/SubagentStart",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -116,7 +176,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/SubagentStop",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -127,7 +193,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/PreCompact",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -138,7 +210,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/PostCompact",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }
@@ -149,7 +227,13 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:7151/hook/SessionEnd",
-            "timeout": 1
+            "timeout": 1,
+            "headers": {
+              "X-Toki-Entrypoint": "$CLAUDE_CODE_ENTRYPOINT"
+            },
+            "allowedEnvVars": [
+              "CLAUDE_CODE_ENTRYPOINT"
+            ]
           }
         ]
       }

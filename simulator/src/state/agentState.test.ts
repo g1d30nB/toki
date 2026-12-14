@@ -86,6 +86,42 @@ describe("agent state", () => {
     expect(stateAt(ev, 5_100).shown.mode).toBe("done");
     expect(stateAt(ev, 5_000 + defaultConfig.oneShotMs + 500).shown.mode).toBe("working");
   });
+
+  it("goes idle after done when nothing else is running, not back to the last activity", () => {
+    const thinking: StreamEvent = { kind: "turn", t: 1_000, role: "assistant", tools: [], blocks: ["thinking"], toolError: false };
+    const ev = [thinking, snap(2_000, { running: 0, msg: "done (success), 1 turns" })];
+    expect(stateAt(ev, 2_100).shown.mode).toBe("done");
+    expect(stateAt(ev, 2_000 + defaultConfig.oneShotMs + defaultConfig.minDwellMs + 500).shown.mode).toBe("idle");
+  });
+
+  it("a passed-on session's stop goes idle only when no other such session is at work", () => {
+    const thinking: StreamEvent = { kind: "turn", t: 1_000, role: "assistant", tools: [], blocks: ["thinking"], toolError: false };
+    const later = 2_000 + defaultConfig.oneShotMs + defaultConfig.minDwellMs + 500;
+    const alone = [thinking, { kind: "stop", t: 2_000, error: false, others: 0 } as StreamEvent];
+    expect(stateAt(alone, 2_100).shown.mode).toBe("done");
+    expect(stateAt(alone, later).shown.mode).toBe("idle");
+    const busy = [thinking, { kind: "stop", t: 2_000, error: false, others: 1 } as StreamEvent];
+    expect(stateAt(busy, later).shown.mode).toBe("working");
+  });
+
+  it("knows where Claude is working: the desktop unless a turn says otherwise", () => {
+    const tool = (t: number, app?: "terminal" | "editor"): StreamEvent => ({
+      kind: "turn",
+      t,
+      role: "assistant",
+      tools: [{ name: "Read", summary: "a.ts" }],
+      blocks: ["tool_use"],
+      toolError: false,
+      app,
+    });
+    expect(stateAt([tool(1_000)], 1_100).app).toBe("desktop");
+    expect(stateAt([tool(1_000, "terminal")], 1_100).app).toBe("terminal");
+    expect(stateAt([tool(1_000, "terminal"), tool(2_000, "editor")], 2_100).app).toBe("editor");
+    const result: StreamEvent = { kind: "turn", t: 3_000, role: "user", tools: [], blocks: ["tool_result"], toolError: false };
+    expect(stateAt([tool(1_000, "editor"), result], 3_100).app).toBe("editor"); // a tool's result doesn't move the icon
+    const stop: StreamEvent = { kind: "stop", t: 4_000, error: false, others: 0, app: "terminal" };
+    expect(stateAt([tool(1_000, "editor"), stop], 4_100).app).toBe("terminal");
+  });
 });
 
 describe("turn length", () => {

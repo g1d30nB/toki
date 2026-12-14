@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import type { App } from "../replay/events";
+import { Gfx } from "../face/gfx";
+import { palette } from "../face/palette";
+import { drawAppIcon } from "../face/render";
+import { defaultTokens } from "../face/tokens";
 
 // Settings (Phase 7, spec §10.4). They live on Toki itself (its NVS), so they
 // survive updates and reflashing; the bridge passes changes over Wi-Fi and keeps
 // the last copy, so this page can show them while Toki is away.
 
-type Values = { brightness: number; rollover: number; label?: number }; // label: older firmware doesn't report it
+type Values = { brightness: number; rollover: number; label?: number; appIcon?: number }; // label, appIcon: older firmware doesn't report them
 type State = { online: boolean; settings: Values | null };
 
 const percent = (b: number) => Math.round((b / 255) * 100);
@@ -14,6 +19,31 @@ const LABELS = [
   { name: "Words", example: "READING" },
   { name: "Detail", example: "READING · render.ts" },
 ];
+
+/** Where Claude is working, as Toki draws it top right (settings `appIcon`). */
+const APPS: { app: App; name: string }[] = [
+  { app: "desktop", name: "Claude app" },
+  { app: "terminal", name: "Terminal" },
+  { app: "editor", name: "VS Code" },
+];
+
+/** One of Toki's app icons, drawn by the face's own code on a patch of Toki's screen. */
+function AppIcon({ app }: { app: App }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const zoom = 2;
+    c.width = 48 * zoom;
+    c.height = 44 * zoom;
+    const ctx = c.getContext("2d")!;
+    ctx.scale(zoom, zoom);
+    const g = new Gfx(ctx);
+    g.fillRect(0, 0, 48, 44, palette.face);
+    drawAppIcon(g, { ...defaultTokens, appX: 24, appY: 22 }, app);
+  }, [app]);
+  return <canvas ref={ref} style={{ width: 48, height: 44, borderRadius: 8, border: "2px solid var(--tk-ink)" }} />;
+}
 
 async function save(patch: Partial<Values>): Promise<State> {
   const r = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
@@ -105,6 +135,30 @@ export function Settings() {
             {s && s.label === undefined
               ? "Toki needs newer firmware for this. Run toki flash, then come back."
               : "Detail shows the file, command or site Claude is working on, so anyone at your desk can read it. Words just names what Toki is doing."}
+          </Hint>
+
+          <div className="tk-display" style={{ fontSize: 19, fontWeight: 700, marginTop: 24 }}>
+            Where you're working
+          </div>
+          <div className="tk-seg mt-2" style={{ width: 220, opacity: disabled || s?.appIcon === undefined ? 0.5 : 1 }} role="group" aria-label="Where you're working">
+            {["Off", "On"].map((name, i) => (
+              <button key={name} aria-pressed={(s?.appIcon ?? 1) === i} disabled={disabled || s?.appIcon === undefined} onClick={() => change({ appIcon: i })}>
+                {name}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: 18, marginTop: 12, opacity: (s?.appIcon ?? 1) ? 1 : 0.4 }}>
+            {APPS.map((a) => (
+              <div key={a.app} style={{ textAlign: "center", fontSize: 13 }}>
+                <AppIcon app={a.app} />
+                <div>{a.name}</div>
+              </div>
+            ))}
+          </div>
+          <Hint>
+            {s && s.appIcon === undefined
+              ? "Toki needs newer firmware for this. Run toki flash, then come back."
+              : "A small icon top right, while Claude works, says where: the Claude app, a terminal, or VS Code (and other editors)."}
           </Hint>
         </Card>
 

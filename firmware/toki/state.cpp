@@ -69,14 +69,18 @@ bool AgentState::latestOneShot(OneShotKind kind, uint32_t now, float windowMs) c
   return false;
 }
 
-void AgentState::snapshot(uint32_t t, int, int, int waiting, const char* msg, long, const char* promptId, const char* promptTool,
+void AgentState::snapshot(uint32_t t, int, int running, int waiting, const char* msg, long, const char* promptId, const char* promptTool,
                           const char* promptHint) {
+  buddyRunning_ = running;
   if (startsWith(msg, "done (") && !startsWith(msg_, "done (")) {
     const bool failed = containsNoCase(msg, "error") || containsNoCase(msg, "fail");
     pushOneShot(failed ? OneShotKind::Error : OneShotKind::Done, t);
     if (!failed) doneToday_++;
     turnActive_ = false;
     subagentCount_ = 0;  // a finished turn has no foreground subagents left
+    // Nothing else running: the activity ends too, else "think" comes back after the done one-shot.
+    if (running == 0) haveActivity_ = false;
+    app_ = App::Desktop;
   }
   copy(msg_, sizeof msg_, msg);
   if (promptId && *promptId && waiting > 0 && strcmp(answeredId_, promptId) != 0) {
@@ -94,8 +98,18 @@ void AgentState::snapshot(uint32_t t, int, int, int waiting, const char* msg, lo
   }
 }
 
+void AgentState::stopped(uint32_t t, bool error, int others, App app) {
+  pushOneShot(error ? OneShotKind::Error : OneShotKind::Done, t);
+  app_ = app;
+  if (!error) doneToday_++;
+  turnActive_ = false;
+  subagentCount_ = 0;  // a finished turn has no foreground subagents left
+  // Nothing else at work, here or on the desktop: the activity ends too, as after Buddy's done.
+  if (others == 0 && buddyRunning_ == 0) haveActivity_ = false;
+}
+
 void AgentState::turn(uint32_t t, bool user, const ToolCall* tools, int toolCount, bool hasThinking, bool hasToolResult,
-                      bool toolError, const uint32_t* results, int resultCount) {
+                      bool toolError, const uint32_t* results, int resultCount, App app) {
   if (toolError) pushOneShot(OneShotKind::Error, t);
   if (resultCount && subagentCount_) {
     int kept = 0;
@@ -108,6 +122,7 @@ void AgentState::turn(uint32_t t, bool user, const ToolCall* tools, int toolCoun
   }
   if (user && !hasToolResult) {
     activity_ = Activity::Think;  // a new prompt: Claude starts thinking
+    app_ = app;
     object_[0] = 0;
     activityAt_ = t;
     haveActivity_ = true;
@@ -124,6 +139,7 @@ void AgentState::turn(uint32_t t, bool user, const ToolCall* tools, int toolCoun
       if (subagentCount_ < kMaxSubagents) subagents_[subagentCount_++] = tools[i].idHash ? tools[i].idHash : t + i;
     }
     if (spawned) pushOneShot(OneShotKind::Subagents, t);
+    if (toolCount || hasThinking) app_ = app;
     if (toolCount) {
       activity_ = tools[toolCount - 1].kind;
       copy(object_, sizeof object_, tools[toolCount - 1].object);

@@ -6,6 +6,7 @@
 
 #include <stdint.h>
 
+#include "app.h"
 #include "face_data.h"
 
 namespace toki {
@@ -37,8 +38,13 @@ class AgentState {
   void snapshot(uint32_t t, int total, int running, int waiting, const char* msg, long tokensToday, const char* promptId,
                 const char* promptTool, const char* promptHint);
   void turn(uint32_t t, bool user, const ToolCall* tools, int toolCount, bool hasThinking, bool hasToolResult, bool toolError,
-            const uint32_t* resultHashes, int resultCount);
+            const uint32_t* resultHashes, int resultCount, App app = App::Desktop);
   void decision(uint32_t t, const char* id, bool allow);
+  /**
+   * A turn Buddy doesn't carry (a terminal, VS Code) finished: the Stop hook, via the
+   * bridge. `others`: other such sessions still mid-turn. Buddy says the same with a "done (" snapshot.
+   */
+  void stopped(uint32_t t, bool error, int others, App app);
   /** The day rolled over (02:00 local, spec §3.4): reopen, and clear the day's count. */
   void newDay() {
     dayClosed_ = closeAsk_ = false;
@@ -88,6 +94,8 @@ class AgentState {
    * belongs to the face shown (the face lags the latest tool by its hysteresis).
    */
   const char* labelObject(ExpressionId face) const;
+  /** Where the last turn that moved the face came from: the icon top right. */
+  App app() const { return app_; }
 
   static Activity classify(const char* name, const char* summary);
 
@@ -109,6 +117,7 @@ class AgentState {
 
   bool haveActivity_ = false;
   Activity activity_ = Activity::None;
+  App app_ = App::Desktop;
   char object_[40] = "";
   uint32_t activityAt_ = 0;
 
@@ -126,6 +135,7 @@ class AgentState {
   // Touch states: the robot's own, not Claude's.
   bool boop_ = false, quiet_ = false, closeAsk_ = false, dayClosed_ = false, earned_ = false;
   uint32_t boopAt_ = 0, quietUntil_ = 0, closeAskAt_ = 0, closedAt_ = 0;
+  int buddyRunning_ = 0;  // the desktop's sessions at work, from Buddy's last snapshot
   int doneToday_ = 0;  // turns finished today (since boot; reopening keeps it): decides "earned"
 
   Mode shownMode_ = Mode::Idle;

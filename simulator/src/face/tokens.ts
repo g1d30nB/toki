@@ -121,6 +121,9 @@ export type FaceTokens = {
   linkY: number;
   linkH: number; // its height
   linkAfterMs: number; // shown only after this long without a link, so reboots and blips don't flicker it
+  appX: number; // where Claude is working (desktop, terminal, editor): the icon's centre, top right (zzz never shows while Claude works)
+  appY: number;
+  appH: number; // its height
   shutterSlat: number; // night shutter: slat pitch, px
   shutterDropMs: number; // a full drop under gravity, before its small bounce
   shutterRiseMs: number; // rolling up (blocked, or the day reopens)
@@ -258,6 +261,9 @@ export const defaultTokens: FaceTokens = {
   linkY: 26,
   linkH: 22,
   linkAfterMs: 5_000,
+  appX: 294,
+  appY: 24,
+  appH: 20,
   shutterSlat: 12,
   shutterDropMs: 800,
   shutterRiseMs: 600,
@@ -393,6 +399,9 @@ export const tokenRanges: Partial<Record<keyof FaceTokens, [number, number, numb
   linkY: [12, 120, 1],
   linkH: [14, 36, 1],
   linkAfterMs: [0, 30_000, 500],
+  appX: [160, 308, 1],
+  appY: [12, 120, 1],
+  appH: [12, 36, 1],
   shutterSlat: [6, 24, 1],
   shutterDropMs: [300, 2_000, 50],
   shutterRiseMs: [200, 1_500, 50],

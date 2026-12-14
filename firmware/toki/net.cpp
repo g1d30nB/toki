@@ -31,7 +31,8 @@ NetworkClient client;
 bool started = false, wasUp = false, authed = false;
 uint32_t acceptedAt = 0, dropped = 0;
 String rx, tx;
-String inbox[4];
+constexpr int kInbox = 8;
+String inbox[kInbox];
 int inboxCount = 0;
 String ssid, pass, secret;  // what Toki joins with, and the bridge's secret
 const char* source = "none";  // where they came from: "saved", "built-in" or "none"
@@ -69,7 +70,7 @@ void onLine(const String& line) {
     closeClient("bad hello");
     return;
   }
-  if (inboxCount < 4) inbox[inboxCount++] = line;
+  if (inboxCount < kInbox) inbox[inboxCount++] = line;
 }
 
 /** Joins the Wi-Fi Toki has, if it has one. */
@@ -256,7 +257,8 @@ void loop(uint32_t now) {
     closeClient("no hello");
     return;
   }
-  while (client.available()) {
+  // A full inbox leaves the rest in the socket for the next loop: nothing is dropped.
+  while (inboxCount < kInbox && client.available()) {
     const int ch = client.read();
     if (ch < 0) break;
     if (ch == '\n') {

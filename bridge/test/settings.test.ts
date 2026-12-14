@@ -16,6 +16,9 @@ test("a change keeps only known settings, as whole numbers in range", () => {
   assert.equal(validPatch("brightness=90"), null);
   assert.deepEqual(validPatch({ label: 1 }), { label: 1 }, "the label under the face: off, words, detail");
   assert.equal(validPatch({ label: 3 }), null);
+  assert.deepEqual(validPatch({ appIcon: 0 }), { appIcon: 0 }, "the icon for where Claude is working: off or on");
+  assert.equal(validPatch({ appIcon: 2 }), null);
+  assert.equal(validPatch({ appIcon: true }), null, "a whole number, like the others");
 });
 
 test("only Toki's own page can change settings", () => {

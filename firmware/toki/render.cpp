@@ -101,6 +101,50 @@ void drawCloseChrome(M5Canvas& g, const Tokens& tk) {
  * Disconnected (Gideon, 3 Oct): a small Bluetooth symbol with a tomato cross, top
  * left, over everything. An approval can't arrive while it shows.
  */
+/** Faces about Claude's work, where the app icon means something (APP_FACES in render.ts). */
+bool showsApp(ExpressionId id) {
+  if (isWorking(id)) return true;
+  switch (id) {
+    case ExpressionId::Done: case ExpressionId::Error: case ExpressionId::Blocked: case ExpressionId::Asked:
+    case ExpressionId::Approved: case ExpressionId::Denied: return true;
+    default: return false;
+  }
+}
+
+/**
+ * Where Claude is working (14 Dec), top right: a monitor for the desktop app, a
+ * filled terminal with ">_", "</>" for an editor. Port of drawAppIcon in
+ * simulator/src/face/render.ts.
+ */
+void drawAppIcon(M5Canvas& g, const Tokens& tk, App app) {
+  const float x = tk.appX, y = tk.appY, s = tk.appH / 20;
+  const uint32_t ink = mix(kLine, kFace, 0.25f);
+  const float r = fmaxf(1, 1.3f * s);
+  auto line = [&](float x0, float y0, float x1, float y1, uint32_t c) {
+    g.drawWideLine(lroundf(x0), lroundf(y0), lroundf(x1), lroundf(y1), r, c);
+  };
+  auto rect = [&](float x0, float y0, float w, float h, float rr, uint32_t c) {
+    g.fillSmoothRoundRect(lroundf(x0), lroundf(y0), lroundf(w), lroundf(h), lroundf(rr), c);
+  };
+  if (app == App::Desktop) {
+    rect(x - 12 * s, y - 10 * s, 24 * s, 15 * s, 3 * s, ink);
+    rect(x - 9.5f * s, y - 7.5f * s, 19 * s, 10 * s, 1.5f * s, kFace);
+    line(x, y + 5 * s, x, y + 8 * s, ink);
+    line(x - 5 * s, y + 9 * s, x + 5 * s, y + 9 * s, ink);
+  } else if (app == App::Terminal) {
+    rect(x - 12 * s, y - 10 * s, 24 * s, 20 * s, 4 * s, ink);
+    line(x - 7 * s, y - 4.5f * s, x - 2.5f * s, y, kFace);
+    line(x - 2.5f * s, y, x - 7 * s, y + 4.5f * s, kFace);
+    line(x + 0.5f * s, y + 5 * s, x + 7 * s, y + 5 * s, kFace);
+  } else {
+    line(x - 6 * s, y - 6 * s, x - 12 * s, y, ink);
+    line(x - 12 * s, y, x - 6 * s, y + 6 * s, ink);
+    line(x + 6 * s, y - 6 * s, x + 12 * s, y, ink);
+    line(x + 12 * s, y, x + 6 * s, y + 6 * s, ink);
+    line(x + 2.5f * s, y - 8 * s, x - 2.5f * s, y + 8 * s, ink);
+  }
+}
+
 void drawLinkLost(M5Canvas& g, const Tokens& tk) {
   const float h = tk.linkH / 2, w = h * 0.55f, x = tk.linkX, y = tk.linkY;
   const float r = fmaxf(1.25f, tk.linkH / 14);
@@ -494,6 +538,7 @@ bool FaceRenderer::draw(M5Canvas& g, const FaceInput& in, uint32_t now, const To
     return true;  // the words sit in the bottom band
   }
   if (in.disconnected) drawLinkLost(g, tk);
+  if (in.appIcon && shutter_.pos <= 0 && showsApp(id)) drawAppIcon(g, tk, in.app);
   if (id == ExpressionId::CloseAsk) drawCloseChrome(g, tk);
   if (blocked) drawApprovalChrome(g, in, tk);
   if (id == ExpressionId::Asked) drawQuestionChrome(g, in, tk);

@@ -13,6 +13,13 @@ export type ToolCall = {
 export type Gesture = "tap" | "double-tap" | "long-press";
 
 /**
+ * Where Claude is working: the Claude desktop app (everything Buddy carries), a
+ * terminal, or an editor (VS Code, other IDEs). Shown as a small icon top right
+ * (face/render.ts drawAppIcon). Events without one come from Buddy: the desktop.
+ */
+export type App = "desktop" | "terminal" | "editor";
+
+/**
  * Claude asked you a question (AskUserQuestion, step 6). Toki doesn't answer it
  * (Gideon, 3 Oct: on a 2-inch screen the targets are too small and the question
  * needs reading): it shows that a question is waiting, and you answer in Claude.
@@ -44,6 +51,8 @@ export type StreamEvent =
       toolError: boolean;
       /** tool_use ids answered by tool_result blocks in this turn (a subagent finishing, say). */
       results?: string[];
+      /** Where the session runs; absent: the desktop (Buddy). */
+      app?: App;
     }
   | { kind: "decision"; t: number; id: string; decision: "once" | "deny" }
   // From Claude Code hooks, via the bridge (Phase 4). Buddy carries these inside
@@ -55,8 +64,11 @@ export type StreamEvent =
   | { kind: "prompt"; t: number; id: string; tool: string; hint: string; always?: string; question?: Question }
   /** That permission was answered somewhere (the tool ran, was denied, or the turn moved on). */
   | { kind: "prompt-cleared"; t: number; id: string }
-  /** The turn finished (Stop), or failed (StopFailure). */
-  | { kind: "stop"; t: number; error: boolean }
+  /**
+   * The turn finished (Stop), or failed (StopFailure). `others`: for a session
+   * Buddy doesn't carry (a terminal, VS Code), how many other such sessions are still mid-turn.
+   */
+  | { kind: "stop"; t: number; error: boolean; others?: number; app?: App }
   /**
    * A touch on the robot's face (spec §6). The screen does the hit-testing:
    * `target` is the button under the finger, or "face". What the gesture means
