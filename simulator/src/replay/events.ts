@@ -56,8 +56,8 @@ export type StreamEvent =
   /** That permission was answered somewhere (the tool ran, was denied, or the turn moved on). */
   | { kind: "prompt-cleared"; t: number; id: string }
   /**
-   * The turn finished (Stop), or failed (StopFailure). `others`: for a terminal
-   * session, how many other terminal sessions are still mid-turn.
+   * The turn finished (Stop), or failed (StopFailure). `others`: for a session
+   * Buddy doesn't carry (a terminal, VS Code), how many other such sessions are still mid-turn.
    */
   | { kind: "stop"; t: number; error: boolean; others?: number }
   /**

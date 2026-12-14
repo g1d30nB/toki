@@ -40,8 +40,8 @@ class AgentState {
             const uint32_t* resultHashes, int resultCount);
   void decision(uint32_t t, const char* id, bool allow);
   /**
-   * A terminal session's turn finished (Stop hook, via the bridge). `others`: other
-   * terminal sessions still mid-turn. Buddy says the same with a "done (" snapshot.
+   * A turn Buddy doesn't carry (a terminal, VS Code) finished: the Stop hook, via the
+   * bridge. `others`: other such sessions still mid-turn. Buddy says the same with a "done (" snapshot.
    */
   void stopped(uint32_t t, bool error, int others);
   /** The day rolled over (02:00 local, spec §3.4): reopen, and clear the day's count. */

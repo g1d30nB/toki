@@ -166,7 +166,7 @@ static void toolObject(const char* name, JsonObjectConst input, char* out, size_
   else strlcpy(out, buf, n);
 }
 
-/** A turn: from Buddy, or a terminal session's hook in the same shape (bridge/src/terminal.ts). */
+/** A turn: from Buddy, or a hook in the same shape (a terminal, VS Code: bridge/src/terminal.ts). */
 static void handleTurn(JsonVariantConst doc, uint32_t now) {
   const bool user = !strcmp(doc["role"] | "", "user");
   ToolCall tools[8];
@@ -368,7 +368,7 @@ static void handleBridge(const String& line) {
     logf("bridge prompt %s", (const char*)(d["prompt"]["id"] | ""));
   }
   if (d["cleared"].is<const char*>()) state.hookPromptClosed(millis(), d["cleared"]);
-  // A terminal session's work (bridge/src/terminal.ts): Buddy only carries the desktop app's.
+  // Work Buddy doesn't carry (a terminal, VS Code: bridge/src/terminal.ts); Buddy has only the desktop app's.
   if (d["work"].is<JsonObject>()) handleTurn(d["work"], millis());
   if (d["stop"].is<JsonObject>()) state.stopped(millis(), d["stop"]["error"] | false, d["stop"]["others"] | 0);
   // Session dots (step 7c): {"leds": [[r,g,b] x 6]}, already dimmed by the bridge.

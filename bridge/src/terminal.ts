@@ -1,13 +1,16 @@
-// Terminal sessions on Toki's face. Toki learns what Claude is doing from Buddy,
-// the Claude desktop app's Bluetooth stream, which knows nothing of Claude Code
-// in a terminal. For those sessions the bridge passes the hooks on, shaped like
-// Buddy's turn events, so the robot handles both the same way:
+// Sessions Buddy doesn't see, on Toki's face. Toki learns what Claude is doing
+// from Buddy, the Claude desktop app's Bluetooth stream, which knows nothing of
+// Claude Code in a terminal, in VS Code or in another IDE. For those sessions the
+// bridge passes the hooks on, shaped like Buddy's turn events, so the robot
+// handles both the same way:
 //
 //   {"work": {"role": "assistant", "content": [{"type": "tool_use", "id", "name", "input"}]}}
 //   {"stop": {"error": false, "others": 0}}
 //
-// Only sessions whose hooks say "cli" (ENTRYPOINT_HEADER): a desktop session
-// reaches Toki through Buddy already and must not count twice.
+// Every session except the desktop app's (ENTRYPOINT_HEADER: "claude-desktop",
+// "claude-desktop-3p"), which reaches Toki through Buddy already and must not
+// count twice. Hooks without the header (installed before it) aren't passed on
+// either: they can't say where they come from.
 
 import type { StreamEvent } from "../../simulator/src/replay/events.ts";
 
@@ -15,7 +18,8 @@ import type { StreamEvent } from "../../simulator/src/replay/events.ts";
 const INPUT_KEYS = ["command", "file_path", "notebook_path", "pattern", "url", "query"];
 const MAX_INPUT = 200; // the robot keeps 160 characters at most
 
-export const isTerminal = (entrypoint: string | undefined) => entrypoint === "cli";
+/** True for a session Buddy doesn't carry: "cli" (a terminal), "claude-vscode", other IDEs, the Agent SDK. */
+export const passedOn = (entrypoint: string | undefined) => !!entrypoint && !entrypoint.startsWith("claude-desktop");
 
 type Turn = Extract<StreamEvent, { kind: "turn" }>;
 
@@ -41,7 +45,7 @@ function pick(input: Record<string, unknown> | undefined) {
 }
 
 /**
- * Which terminal sessions are mid-turn, so a finished turn knows whether another
+ * Which passed-on sessions are mid-turn, so a finished turn knows whether another
  * is still at work (then the face stays on working, instead of going idle).
  */
 export class TerminalTurns {
@@ -62,7 +66,7 @@ export class TerminalTurns {
     return out;
   }
 
-  /** Other terminal sessions mid-turn (for the simulator's copy of a stop). */
+  /** Other passed-on sessions mid-turn (for the simulator's copy of a stop). */
   get others() {
     return this.busy.size;
   }

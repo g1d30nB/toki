@@ -24,7 +24,7 @@ import { HookNormaliser, type HookPayload } from "../../simulator/src/state/hook
 import type { StreamEvent } from "../../simulator/src/replay/events.ts";
 import { RobotLink } from "./robot.ts";
 import { SessionColours } from "./sessions.ts";
-import { TerminalTurns, isTerminal } from "./terminal.ts";
+import { TerminalTurns, passedOn } from "./terminal.ts";
 import { createDiary } from "./diary.ts";
 import { ENTRYPOINT_HEADER } from "./hooks-config.ts";
 import { HOME } from "./paths.ts";
@@ -231,7 +231,7 @@ function broadcast(e: StreamEvent) {
 
 /**
  * `res` is given only for PermissionRequest: it's held until answered. Everything else was answered already.
- * `entrypoint` is the app running the session ("cli" in a terminal), from the hook's header.
+ * `entrypoint` is the app running the session ("cli", "claude-vscode", "claude-desktop"…), from the hook's header.
  */
 function handleHook(event: string, body: string, entrypoint: string, req?: IncomingMessage, res?: ServerResponse) {
   let p: HookPayload;
@@ -257,8 +257,8 @@ function handleHook(event: string, body: string, entrypoint: string, req?: Incom
   colours.touch(id, event, Date.now());
   sendLeds();
   const events = normaliser.normalise(p, Date.now() - startedAt);
-  // A terminal session's work goes to Toki's face too (terminal.ts): Buddy only knows the desktop app's.
-  if (isTerminal(entrypoint)) for (const line of terminal.hook(id, event, events, p.tool_input)) robot.send(line);
+  // Work Buddy doesn't carry (a terminal, VS Code: terminal.ts) goes to Toki's face too.
+  if (passedOn(entrypoint)) for (const line of terminal.hook(id, event, events, p.tool_input)) robot.send(line);
   for (const e of events) {
     // A question (AskUserQuestion) isn't held: it's answered in Claude, so the hook
     // gets its empty reply at once. Toki still hears about it, and when it's gone.
@@ -281,8 +281,8 @@ function handleHook(event: string, body: string, entrypoint: string, req?: Incom
       release(e.id, "", "answered elsewhere");
       robot.send({ cleared: e.id }); // also for prompts never held (questions); repeats are harmless
     }
-    // The simulator hears whether another terminal session is still at work, as Toki does.
-    broadcast(e.kind === "stop" && isTerminal(entrypoint) ? { ...e, others: terminal.others } : e);
+    // The simulator hears whether another passed-on session is still at work, as Toki does.
+    broadcast(e.kind === "stop" && passedOn(entrypoint) ? { ...e, others: terminal.others } : e);
   }
   if (res && !res.writableEnded && ![...held.values()].some((h) => h.res === res)) res.end();
   log(p).catch((err) => console.error("log failed:", err.message));

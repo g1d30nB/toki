@@ -31,8 +31,9 @@ const EVENTS: Record<string, number> = {
 
 /**
  * Which app runs the session, as a header: Claude Code sets CLAUDE_CODE_ENTRYPOINT
- * ("cli" in a terminal). The bridge passes a terminal session's work on to Toki;
- * a desktop session's already reaches Toki through Buddy, so it isn't sent twice.
+ * ("cli" in a terminal, "claude-vscode", "claude-desktop"). The bridge passes the
+ * work on to Toki, except the desktop app's: that reaches Toki through Buddy
+ * already, so it isn't sent twice (terminal.ts).
  */
 export const ENTRYPOINT_HEADER = "X-Toki-Entrypoint";
 

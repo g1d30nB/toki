@@ -94,7 +94,7 @@ describe("agent state", () => {
     expect(stateAt(ev, 2_000 + defaultConfig.oneShotMs + defaultConfig.minDwellMs + 500).shown.mode).toBe("idle");
   });
 
-  it("a terminal session's stop goes idle only when no other terminal session is at work", () => {
+  it("a passed-on session's stop goes idle only when no other such session is at work", () => {
     const thinking: StreamEvent = { kind: "turn", t: 1_000, role: "assistant", tools: [], blocks: ["thinking"], toolError: false };
     const later = 2_000 + defaultConfig.oneShotMs + defaultConfig.minDwellMs + 500;
     const alone = [thinking, { kind: "stop", t: 2_000, error: false, others: 0 } as StreamEvent];
