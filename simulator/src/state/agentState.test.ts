@@ -86,6 +86,13 @@ describe("agent state", () => {
     expect(stateAt(ev, 5_100).shown.mode).toBe("done");
     expect(stateAt(ev, 5_000 + defaultConfig.oneShotMs + 500).shown.mode).toBe("working");
   });
+
+  it("goes idle after done when nothing else is running, not back to the last activity", () => {
+    const thinking: StreamEvent = { kind: "turn", t: 1_000, role: "assistant", tools: [], blocks: ["thinking"], toolError: false };
+    const ev = [thinking, snap(2_000, { running: 0, msg: "done (success), 1 turns" })];
+    expect(stateAt(ev, 2_100).shown.mode).toBe("done");
+    expect(stateAt(ev, 2_000 + defaultConfig.oneShotMs + defaultConfig.minDwellMs + 500).shown.mode).toBe("idle");
+  });
 });
 
 describe("turn length", () => {

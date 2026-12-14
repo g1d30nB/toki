@@ -69,7 +69,7 @@ bool AgentState::latestOneShot(OneShotKind kind, uint32_t now, float windowMs) c
   return false;
 }
 
-void AgentState::snapshot(uint32_t t, int, int, int waiting, const char* msg, long, const char* promptId, const char* promptTool,
+void AgentState::snapshot(uint32_t t, int, int running, int waiting, const char* msg, long, const char* promptId, const char* promptTool,
                           const char* promptHint) {
   if (startsWith(msg, "done (") && !startsWith(msg_, "done (")) {
     const bool failed = containsNoCase(msg, "error") || containsNoCase(msg, "fail");
@@ -77,6 +77,8 @@ void AgentState::snapshot(uint32_t t, int, int, int waiting, const char* msg, lo
     if (!failed) doneToday_++;
     turnActive_ = false;
     subagentCount_ = 0;  // a finished turn has no foreground subagents left
+    // Nothing else running: the activity ends too, else "think" comes back after the done one-shot.
+    if (running == 0) haveActivity_ = false;
   }
   copy(msg_, sizeof msg_, msg);
   if (promptId && *promptId && waiting > 0 && strcmp(answeredId_, promptId) != 0) {

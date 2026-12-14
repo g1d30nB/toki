@@ -144,6 +144,8 @@ export function applyEvent(prev: AgentState, e: StreamEvent, cfg: Config = defau
         if (!failed) s.doneToday++;
         s.turnSince = null;
         s.subagents = []; // a finished turn has no foreground subagents left
+        // Nothing else running: the activity ends too, else "think" comes back after the done one-shot.
+        if (e.running === 0) s.activity = null;
       }
       s.msg = e.msg;
       if (e.prompt && e.waiting > 0) {
