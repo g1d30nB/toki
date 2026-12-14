@@ -219,6 +219,8 @@ export function applyEvent(prev: AgentState, e: StreamEvent, cfg: Config = defau
       if (!e.error) s.doneToday++;
       s.turnSince = null;
       s.subagents = []; // a finished turn has no foreground subagents left
+      // A terminal session finished and nothing else is at work: the activity ends too.
+      if (e.others === 0 && s.sessions.running === 0) s.activity = null;
       break;
     case "gesture":
       applyGesture(s, e.gesture, e.target, e.t, cfg);

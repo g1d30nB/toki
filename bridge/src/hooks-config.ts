@@ -29,11 +29,35 @@ const EVENTS: Record<string, number> = {
   SessionEnd: 1,
 };
 
-export type HookEntry = { hooks: { type: "http"; url: string; timeout: number }[] };
+/**
+ * Which app runs the session, as a header: Claude Code sets CLAUDE_CODE_ENTRYPOINT
+ * ("cli" in a terminal). The bridge passes a terminal session's work on to Toki;
+ * a desktop session's already reaches Toki through Buddy, so it isn't sent twice.
+ */
+export const ENTRYPOINT_HEADER = "X-Toki-Entrypoint";
+
+export type HookEntry = {
+  hooks: { type: "http"; url: string; timeout: number; headers: Record<string, string>; allowedEnvVars: string[] }[];
+};
 
 export function tokiHooks(): Record<string, HookEntry[]> {
   return Object.fromEntries(
-    Object.entries(EVENTS).map(([event, timeout]) => [event, [{ hooks: [{ type: "http", url: `${BRIDGE_URL}/${event}`, timeout }] }]]),
+    Object.entries(EVENTS).map(([event, timeout]) => [
+      event,
+      [
+        {
+          hooks: [
+            {
+              type: "http",
+              url: `${BRIDGE_URL}/${event}`,
+              timeout,
+              headers: { [ENTRYPOINT_HEADER]: "$CLAUDE_CODE_ENTRYPOINT" },
+              allowedEnvVars: ["CLAUDE_CODE_ENTRYPOINT"],
+            },
+          ],
+        },
+      ],
+    ]),
   );
 }
 

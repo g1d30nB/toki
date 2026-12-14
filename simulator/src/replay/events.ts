@@ -55,8 +55,11 @@ export type StreamEvent =
   | { kind: "prompt"; t: number; id: string; tool: string; hint: string; always?: string; question?: Question }
   /** That permission was answered somewhere (the tool ran, was denied, or the turn moved on). */
   | { kind: "prompt-cleared"; t: number; id: string }
-  /** The turn finished (Stop), or failed (StopFailure). */
-  | { kind: "stop"; t: number; error: boolean }
+  /**
+   * The turn finished (Stop), or failed (StopFailure). `others`: for a terminal
+   * session, how many other terminal sessions are still mid-turn.
+   */
+  | { kind: "stop"; t: number; error: boolean; others?: number }
   /**
    * A touch on the robot's face (spec §6). The screen does the hit-testing:
    * `target` is the button under the finger, or "face". What the gesture means

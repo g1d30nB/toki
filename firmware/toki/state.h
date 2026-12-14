@@ -39,6 +39,11 @@ class AgentState {
   void turn(uint32_t t, bool user, const ToolCall* tools, int toolCount, bool hasThinking, bool hasToolResult, bool toolError,
             const uint32_t* resultHashes, int resultCount);
   void decision(uint32_t t, const char* id, bool allow);
+  /**
+   * A terminal session's turn finished (Stop hook, via the bridge). `others`: other
+   * terminal sessions still mid-turn. Buddy says the same with a "done (" snapshot.
+   */
+  void stopped(uint32_t t, bool error, int others);
   /** The day rolled over (02:00 local, spec §3.4): reopen, and clear the day's count. */
   void newDay() {
     dayClosed_ = closeAsk_ = false;
@@ -126,6 +131,7 @@ class AgentState {
   // Touch states: the robot's own, not Claude's.
   bool boop_ = false, quiet_ = false, closeAsk_ = false, dayClosed_ = false, earned_ = false;
   uint32_t boopAt_ = 0, quietUntil_ = 0, closeAskAt_ = 0, closedAt_ = 0;
+  int buddyRunning_ = 0;  // the desktop's sessions at work, from Buddy's last snapshot
   int doneToday_ = 0;  // turns finished today (since boot; reopening keeps it): decides "earned"
 
   Mode shownMode_ = Mode::Idle;

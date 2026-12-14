@@ -71,6 +71,7 @@ bool AgentState::latestOneShot(OneShotKind kind, uint32_t now, float windowMs) c
 
 void AgentState::snapshot(uint32_t t, int, int running, int waiting, const char* msg, long, const char* promptId, const char* promptTool,
                           const char* promptHint) {
+  buddyRunning_ = running;
   if (startsWith(msg, "done (") && !startsWith(msg_, "done (")) {
     const bool failed = containsNoCase(msg, "error") || containsNoCase(msg, "fail");
     pushOneShot(failed ? OneShotKind::Error : OneShotKind::Done, t);
@@ -94,6 +95,15 @@ void AgentState::snapshot(uint32_t t, int, int running, int waiting, const char*
     if (hookPrompt_) return;  // the bridge still holds the same request; it clears it in a moment
     pushOneShot(OneShotKind::ResolvedElsewhere, t);
   }
+}
+
+void AgentState::stopped(uint32_t t, bool error, int others) {
+  pushOneShot(error ? OneShotKind::Error : OneShotKind::Done, t);
+  if (!error) doneToday_++;
+  turnActive_ = false;
+  subagentCount_ = 0;  // a finished turn has no foreground subagents left
+  // Nothing else at work, here or on the desktop: the activity ends too, as after Buddy's done.
+  if (others == 0 && buddyRunning_ == 0) haveActivity_ = false;
 }
 
 void AgentState::turn(uint32_t t, bool user, const ToolCall* tools, int toolCount, bool hasThinking, bool hasToolResult,

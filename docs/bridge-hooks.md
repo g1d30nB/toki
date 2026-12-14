@@ -65,6 +65,8 @@ Two options. The earlier finding (CLAUDE.md, 2 Oct) favoured `"type": "http"` ho
 
 `permission_mode` is read from every payload (§3.2).
 
+**Terminal sessions on the face (14 Dec).** Toki's working faces came only from Buddy, which carries the Claude desktop app's sessions and knows nothing of Claude Code in a terminal: there the face stayed idle while Claude worked. Every Toki hook now sends `X-Toki-Entrypoint: $CLAUDE_CODE_ENTRYPOINT` (an http hook header, with `allowedEnvVars`). For `cli` sessions the bridge passes the work on, shaped like Buddy's turn events (`bridge/src/terminal.ts`): `{"work": {"role", "content"}}` per turn (tool inputs trimmed to the fields the label reads, never prompt text or tool output) and `{"stop": {"error", "others"}}` when the turn ends, `others` being the terminal sessions still mid-turn. Any other entrypoint, or none (hooks installed before the header), is not passed on, so a desktop session never counts twice. Hooks installed before this read "out of date" until `toki hooks` runs again.
+
 **Approval uses `PermissionRequest`, not a blocking `PreToolUse`.** §3.1 says "a blocking hook before each tool call". `PermissionRequest` only fires when Claude Code would have asked anyway, so tool calls that are already allowed never wait on the bridge.
 
 ## 4. Approvals, including "Always allow"

@@ -166,19 +166,20 @@ static void toolObject(const char* name, JsonObjectConst input, char* out, size_
   else strlcpy(out, buf, n);
 }
 
-static void handleTurn(JsonDocument& doc, uint32_t now) {
+/** A turn: from Buddy, or a terminal session's hook in the same shape (bridge/src/terminal.ts). */
+static void handleTurn(JsonVariantConst doc, uint32_t now) {
   const bool user = !strcmp(doc["role"] | "", "user");
   ToolCall tools[8];
   uint32_t results[8];
   int toolCount = 0, resultCount = 0;
   bool thinking = false, toolResult = false, toolError = false;
-  for (JsonObject b : doc["content"].as<JsonArray>()) {
+  for (JsonObjectConst b : doc["content"].as<JsonArrayConst>()) {
     const char* type = b["type"] | "";
     if (!strcmp(type, "tool_use") && toolCount < 8) {
       ToolCall& c = tools[toolCount++];
       c.idHash = hashId(b["id"] | "");
       c.kind = AgentState::classify(b["name"] | "", b["input"]["command"] | "");
-      toolObject(b["name"] | "", b["input"], c.object, sizeof c.object);
+      toolObject(b["name"] | "", b["input"].as<JsonObjectConst>(), c.object, sizeof c.object);
     } else if (!strcmp(type, "tool_result")) {
       toolResult = true;
       if (b["is_error"] | false) toolError = true;
@@ -367,6 +368,9 @@ static void handleBridge(const String& line) {
     logf("bridge prompt %s", (const char*)(d["prompt"]["id"] | ""));
   }
   if (d["cleared"].is<const char*>()) state.hookPromptClosed(millis(), d["cleared"]);
+  // A terminal session's work (bridge/src/terminal.ts): Buddy only carries the desktop app's.
+  if (d["work"].is<JsonObject>()) handleTurn(d["work"], millis());
+  if (d["stop"].is<JsonObject>()) state.stopped(millis(), d["stop"]["error"] | false, d["stop"]["others"] | 0);
   // Session dots (step 7c): {"leds": [[r,g,b] x 6]}, already dimmed by the bridge.
   if (d["leds"].is<JsonArray>()) {
     uint8_t rgb[6][3] = {};

@@ -24,7 +24,9 @@ import { HookNormaliser, type HookPayload } from "../../simulator/src/state/hook
 import type { StreamEvent } from "../../simulator/src/replay/events.ts";
 import { RobotLink } from "./robot.ts";
 import { SessionColours } from "./sessions.ts";
+import { TerminalTurns, isTerminal } from "./terminal.ts";
 import { createDiary } from "./diary.ts";
+import { ENTRYPOINT_HEADER } from "./hooks-config.ts";
 import { HOME } from "./paths.ts";
 import { fromOurPage, SettingsMirror, validPatch } from "./settings.ts";
 
@@ -49,6 +51,7 @@ const MAX_STRING = 2_000; // per bridge-hooks.md §2: cap every logged string
 
 const startedAt = Date.now();
 const normaliser = new HookNormaliser();
+const terminal = new TerminalTurns();
 const listeners = new Set<ServerResponse>();
 const robot = new RobotLink({
   onLine: (dir, line) => {
@@ -226,8 +229,11 @@ function broadcast(e: StreamEvent) {
   for (const res of listeners) res.write(line);
 }
 
-/** `res` is given only for PermissionRequest: it's held until answered. Everything else was answered already. */
-function handleHook(event: string, body: string, req?: IncomingMessage, res?: ServerResponse) {
+/**
+ * `res` is given only for PermissionRequest: it's held until answered. Everything else was answered already.
+ * `entrypoint` is the app running the session ("cli" in a terminal), from the hook's header.
+ */
+function handleHook(event: string, body: string, entrypoint: string, req?: IncomingMessage, res?: ServerResponse) {
   let p: HookPayload;
   try {
     p = JSON.parse(body) as HookPayload;
@@ -250,7 +256,10 @@ function handleHook(event: string, body: string, req?: IncomingMessage, res?: Se
   });
   colours.touch(id, event, Date.now());
   sendLeds();
-  for (const e of normaliser.normalise(p, Date.now() - startedAt)) {
+  const events = normaliser.normalise(p, Date.now() - startedAt);
+  // A terminal session's work goes to Toki's face too (terminal.ts): Buddy only knows the desktop app's.
+  if (isTerminal(entrypoint)) for (const line of terminal.hook(id, event, events, p.tool_input)) robot.send(line);
+  for (const e of events) {
     // A question (AskUserQuestion) isn't held: it's answered in Claude, so the hook
     // gets its empty reply at once. Toki still hears about it, and when it's gone.
     if (e.kind === "prompt" && e.question) robot.send({ prompt: { id: e.id, tool: e.tool, hint: e.hint, question: e.question } });
@@ -272,7 +281,8 @@ function handleHook(event: string, body: string, req?: IncomingMessage, res?: Se
       release(e.id, "", "answered elsewhere");
       robot.send({ cleared: e.id }); // also for prompts never held (questions); repeats are harmless
     }
-    broadcast(e);
+    // The simulator hears whether another terminal session is still at work, as Toki does.
+    broadcast(e.kind === "stop" && isTerminal(entrypoint) ? { ...e, others: terminal.others } : e);
   }
   if (res && !res.writableEnded && ![...held.values()].some((h) => h.res === res)) res.end();
   log(p).catch((err) => console.error("log failed:", err.message));
@@ -293,9 +303,10 @@ const server = createServer((req, res) => {
       if (size <= MAX_BODY) body += c;
     });
     req.on("end", () => {
-      if (event === "PermissionRequest" && size <= MAX_BODY) return handleHook(event, body, req, res);
+      const entrypoint = String(req.headers[ENTRYPOINT_HEADER.toLowerCase()] ?? "");
+      if (event === "PermissionRequest" && size <= MAX_BODY) return handleHook(event, body, entrypoint, req, res);
       res.end(); // answer first: Claude Code is waiting on this
-      if (size <= MAX_BODY) handleHook(event, body);
+      if (size <= MAX_BODY) handleHook(event, body, entrypoint);
     });
     return;
   }
